@@ -1,15 +1,23 @@
-﻿
-using Microsoft.AspNetCore.SignalR.Client;
+﻿using Microsoft.AspNetCore.SignalR.Client;
 using Monitoring.Contracts.Interfaces;
 using Monitoring.Contracts.Models;
 using Monitoring.Node.Stores;
 
 namespace Monitoring.Node.Services
 {
+    /// <summary>
+    /// Manages SignalR connections to configured remote monitoring nodes.
+    /// </summary>
     public class RemoteNodeClient : IRemoteNodeClient
     {
         private readonly List<HubConnection> _connections;
 
+        /// <summary>
+        /// Initializes a client for each URL in the <c>RemoteNodes</c> configuration section.
+        /// Each connection subscribes to state updates and forwards them to the supplied node state store.
+        /// </summary>
+        /// <param name="configuration">Configuration containing the remote node URLs.</param>
+        /// <param name="store">Store that receives states published by remote nodes.</param>
         public RemoteNodeClient(IConfiguration configuration, INodeStateStore store)
         {
             var urls = configuration.GetSection("RemoteNodes").Get<string[]>() ?? [];
@@ -29,6 +37,11 @@ namespace Monitoring.Node.Services
             }
         }
 
+        /// <summary>
+        /// Starts all configured remote node connections.
+        /// </summary>
+        /// <param name="cancellationToken">Token used to cancel connection attempts.</param>
+        /// <returns>A task that completes when all connection attempts finish or are canceled.</returns>
         public async Task StartAsync(CancellationToken cancellationToken = default)
         {
             var connectTasks = _connections.Select(connection => ConnectWithRetryAsync(connection, cancellationToken));
@@ -36,6 +49,12 @@ namespace Monitoring.Node.Services
             await Task.WhenAll(connectTasks);
         }
 
+        /// <summary>
+        /// Attempts to start a SignalR connection repeatedly with increasing delays.
+        /// </summary>
+        /// <param name="connection">The connection to start.</param>
+        /// <param name="cancellationToken">Token used to cancel the retry loop.</param>
+        /// <returns>A task that completes when the connection starts or startup is canceled.</returns>
         private async Task ConnectWithRetryAsync(HubConnection connection, CancellationToken cancellationToken)
         {
             // Забавяне между опитите (напр. 1с, 2с, 5с, 10с)
@@ -71,6 +90,11 @@ namespace Monitoring.Node.Services
             }
         }
 
+        /// <summary>
+        /// Broadcasts the specified node state to each currently connected remote node.
+        /// </summary>
+        /// <param name="state">The node state to publish.</param>
+        /// <returns>A task that completes after all connected nodes receive the state.</returns>
         public async Task BroadcastState(NodeState state)
         {
             foreach (var connection in _connections)
