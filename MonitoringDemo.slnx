@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Monitoring.Contracts/Monitoring.Contracts.csproj" />
+  <Project Path="Monitoring.Node/Monitoring.Node.csproj" />
+</Solution>

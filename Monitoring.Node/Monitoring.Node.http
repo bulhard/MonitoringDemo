@@ -1,0 +1,11 @@
+@Monitoring.Node_HostAddress = http://localhost:5133
+
+GET {{Monitoring.Node_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{Monitoring.Node_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
